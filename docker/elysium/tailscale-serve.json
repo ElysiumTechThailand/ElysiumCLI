@@ -1,0 +1,15 @@
+{
+  "TCP": {
+    "443": { "HTTPS": true }
+  },
+  "Web": {
+    "egcli.elysiumtech.co.th:443": {
+      "Handlers": {
+        "/": { "Proxy": "http://127.0.0.1:3012" }
+      }
+    }
+  },
+  "AllowFunnel": {
+    "egcli.elysiumtech.co.th:443": false
+  }
+}

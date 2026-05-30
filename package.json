@@ -1,10 +1,12 @@
 {
-  "name": "@cloudcli-ai/cloudcli",
-  "version": "1.32.0",
-  "description": "A web-based UI for Claude Code CLI",
+  "name": "@elysiumtech/elysium-cli",
+  "version": "1.32.0-eg.0",
+  "description": "Elysium CLI Router — multi-provider coding agent UI (Claude, Codex, Gemini, Cursor, OpenCode + local Ollama on the NUC). ElysiumTechThailand fork of @cloudcli-ai/cloudcli.",
   "type": "module",
   "main": "dist-server/server/index.js",
   "bin": {
+    "elysium-cli": "dist-server/server/cli.js",
+    "elysiumcli": "dist-server/server/cli.js",
     "cloudcli": "dist-server/server/cli.js"
   },
   "files": [
@@ -17,13 +19,13 @@
     "scripts/",
     "README.md"
   ],
-  "homepage": "https://cloudcli.ai",
+  "homepage": "https://egcli.elysiumtech.co.th",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/siteboon/claudecodeui.git"
+    "url": "git+https://github.com/ElysiumTechThailand/ElysiumCLI.git"
   },
   "bugs": {
-    "url": "https://github.com/siteboon/claudecodeui/issues"
+    "url": "https://github.com/ElysiumTechThailand/ElysiumCLI/issues"
   },
   "scripts": {
     "dev": "concurrently --kill-others \"npm run server:dev\" \"npm run client\"",

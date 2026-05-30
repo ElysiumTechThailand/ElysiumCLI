@@ -1,7 +1,7 @@
 import { EditorView } from '@codemirror/view';
 import { unifiedMergeView } from '@codemirror/merge';
 import type { Extension } from '@codemirror/state';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePaletteOps } from '../../../contexts/PaletteOpsContext';
 import { useCodeEditorDocument } from '../hooks/useCodeEditorDocument';
@@ -65,10 +65,18 @@ export default function CodeEditor({
     projectPath,
   });
 
+  // Typing-storm fix: depend on primitives, not the `file` object, so the
+  // CodeMirror extensions array isn't reidentified every parent render
+  // (which swaps the EditorView and drops focus/cursor/undo).
+  const fileNameStable = file.name;
+  const fileDiffOldString = file.diffInfo?.old_string;
+  const fileDiffOldDefined = file.diffInfo?.old_string !== undefined;
+  const handleToggleDiff = useCallback(() => setShowDiff((previous) => !previous), []);
+
   const isMarkdownFile = useMemo(() => {
-    const extension = file.name.split('.').pop()?.toLowerCase();
+    const extension = fileNameStable.split('.').pop()?.toLowerCase();
     return extension === 'md' || extension === 'markdown';
-  }, [file.name]);
+  }, [fileNameStable]);
 
   const minimapExtension = useMemo(
     () => (
@@ -79,12 +87,14 @@ export default function CodeEditor({
         isDarkMode,
       })
     ),
-    [file, isDarkMode, minimapEnabled, showDiff],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fileNameStable, fileDiffOldDefined, isDarkMode, minimapEnabled, showDiff],
   );
 
   const scrollToFirstChunkExtension = useMemo(
     () => createScrollToFirstChunkExtension({ file, showDiff }),
-    [file, showDiff],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fileNameStable, fileDiffOldDefined, showDiff],
   );
 
   const toolbarPanelExtension = useMemo(
@@ -94,7 +104,7 @@ export default function CodeEditor({
         showDiff,
         isSidebar,
         isExpanded,
-        onToggleDiff: () => setShowDiff((previous) => !previous),
+        onToggleDiff: handleToggleDiff,
         onPopOut,
         onToggleExpand,
         labels: {
@@ -108,19 +118,20 @@ export default function CodeEditor({
         },
       })
     ),
-    [file, isExpanded, isSidebar, onPopOut, onToggleExpand, showDiff, t],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fileNameStable, fileDiffOldDefined, isExpanded, isSidebar, onPopOut, onToggleExpand, showDiff, handleToggleDiff, t],
   );
 
   const extensions = useMemo(() => {
     const allExtensions: Extension[] = [
-      ...getLanguageExtensions(file.name),
+      ...getLanguageExtensions(fileNameStable),
       ...toolbarPanelExtension,
     ];
 
-    if (file.diffInfo && showDiff && file.diffInfo.old_string !== undefined) {
+    if (fileDiffOldDefined && showDiff && fileDiffOldString !== undefined) {
       allExtensions.push(
         unifiedMergeView({
-          original: file.diffInfo.old_string,
+          original: fileDiffOldString,
           mergeControls: false,
           highlightChanges: true,
           syntaxHighlightDeletions: false,
@@ -137,8 +148,9 @@ export default function CodeEditor({
 
     return allExtensions;
   }, [
-    file.diffInfo,
-    file.name,
+    fileNameStable,
+    fileDiffOldDefined,
+    fileDiffOldString,
     minimapExtension,
     scrollToFirstChunkExtension,
     showDiff,

@@ -1,4 +1,28 @@
 {
+  "voice": {
+    "enableTts": "Enable auto-speak",
+    "disableTts": "Disable auto-speak",
+    "stopSpeaking": "Stop speaking",
+    "startListening": "Start voice input",
+    "stopListening": "Stop listening",
+    "conversationOn": "Start voice conversation",
+    "conversationOff": "Stop voice conversation"
+  },
+  "shell": {
+    "split": "Split terminal",
+    "unsplit": "Close split pane"
+  },
+  "council": {
+    "title": "Council",
+    "subtitle": "Broadcast one prompt to multiple providers; compare replies side-by-side.",
+    "selectProviders": "Select one or more providers above to start.",
+    "waiting": "Waiting for prompt…",
+    "placeholder": "Ask the council… (Enter to send, Shift+Enter for newline)",
+    "send": "Send to all",
+    "abort": "Abort",
+    "abortAll": "Abort all",
+    "needProject": "Select a project in the sidebar to enable Council mode."
+  },
   "codeBlock": {
     "copy": "Copy",
     "copied": "Copied",
@@ -19,7 +43,8 @@
     "cursor": "Cursor",
     "codex": "Codex",
     "gemini": "Gemini",
-    "opencode": "OpenCode"
+    "opencode": "OpenCode",
+    "ollama": "Ollama"
   },
   "tools": {
     "settings": "Tool Settings",
@@ -191,8 +216,10 @@
       "codex": "Ready to use Codex with {{model}}. Start typing your message below.",
       "gemini": "Ready to use Gemini with {{model}}. Start typing your message below.",
       "opencode": "Ready to use OpenCode with {{model}}. Start typing your message below.",
+      "ollama": "Ready to use Ollama with {{model}} on the NUC. Start typing your message below.",
       "default": "Select a provider above to begin"
     },
+    "customModelPlaceholder": "or type a custom {{provider}} model + Enter",
     "pressToSearch": "Press <kbd>{{shortcut}}</kbd> to search sessions, files, and commits"
   },
   "session": {

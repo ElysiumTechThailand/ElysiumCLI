@@ -1,12 +1,17 @@
-<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Background fills entire canvas - iOS will handle corner rounding -->
-  <rect width="512" height="512" fill="hsl(240 5.9% 10%)"/>
-  
-  <!-- MessageSquare icon - scaled and centered -->
-  <path d="M128 144C128 126.327 142.327 112 160 112H352C369.673 112 384 126.327 384 144V272C384 289.673 369.673 304 352 304H224L128 400V144Z" 
-        stroke="white" 
-        stroke-width="32" 
-        stroke-linecap="round" 
-        stroke-linejoin="round" 
-        fill="none"/>
+<svg viewBox="0 0 512 512" width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Elysium CLI Router app icon. Mark designed by Ollama (qwen2.5-coder) and balanced for PWA use. -->
+  <defs>
+    <linearGradient id="elysiumBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#elysiumBg)"/>
+  <!-- "E" monogram: left spine + three rounded bars evoking terminal output lines -->
+  <g fill="#ffffff">
+    <rect x="181" y="168" width="36" height="176" rx="18"/>
+    <rect x="181" y="168" width="150" height="36" rx="18"/>
+    <rect x="181" y="238" width="120" height="36" rx="18"/>
+    <rect x="181" y="308" width="150" height="36" rx="18"/>
+  </g>
 </svg>

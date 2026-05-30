@@ -1,0 +1,66 @@
+# Elysium CLI Router — QNAP Container Station deployment.
+#
+#   Container name : elysiumCLI
+#   App port       : 3012 (host:container, kept free on the QNAP)
+#   Public name    : https://egcli.elysiumtech.co.th  (via the Tailscale sidecar)
+#
+# Usage (from the repo root, so the build context sees the source):
+#   cp docker/elysium/.env.example docker/elysium/.env   # then fill in secrets
+#   docker compose -f docker/elysium/docker-compose.yml --env-file docker/elysium/.env up -d --build
+#
+# The tailscale sidecar shares the app container's network namespace and serves
+# HTTPS for the node "egcli" (tailnet elysiumtech.co.th) -> 127.0.0.1:3012.
+
+services:
+  elysium-cli:
+    build:
+      # Build context is the repo root (two levels up from this file).
+      context: ../..
+      dockerfile: docker/elysium/Dockerfile
+    image: elysium-cli:latest
+    container_name: elysiumCLI
+    restart: unless-stopped
+    ports:
+      - "3012:3012"        # host:container — Elysium CLI Router on 3012
+    environment:
+      SERVER_PORT: "3012"
+      HOST: "0.0.0.0"
+      # JWT signing secret — REQUIRED. Set a long random value in .env.
+      JWT_SECRET: "${JWT_SECRET}"
+      # Ollama LAN router -> NUC RTX 5080 PRIMARY. NEVER the QNAP CPU fallback (…:11436).
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://192.168.1.115:11435}"
+      OLLAMA_AUTO_WAKE: "${OLLAMA_AUTO_WAKE:-1}"
+      # Wake-on-LAN token for auto-waking the NUC (optional; see .env.example).
+      NUC_TOKEN: "${NUC_TOKEN:-}"
+      # Zero-login: seed this user on first boot so the login screen is bypassed.
+      EG_BOOTSTRAP_USER: "${EG_BOOTSTRAP_USER:-}"
+    volumes:
+      # Persist the SQLite auth/session DB and project workspaces across rebuilds.
+      - elysium-data:/root/.cloudcli
+      - /share/Container/elysium/workspace:/workspace
+    # Headroom for Chromium/PTYs and native modules.
+    shm_size: "1gb"
+
+  # Tailscale sidecar — exposes the app as egcli.elysiumtech.co.th over HTTPS.
+  tailscale:
+    image: tailscale/tailscale:latest
+    container_name: elysiumCLI-ts
+    restart: unless-stopped
+    hostname: egcli                       # -> egcli.<tailnet> (elysiumtech.co.th)
+    network_mode: "service:elysium-cli"   # share the app's netns so serve hits 127.0.0.1:3012
+    environment:
+      TS_AUTHKEY: "${TS_AUTHKEY}"         # tailnet auth key (reusable/ephemeral)
+      TS_STATE_DIR: "/var/lib/tailscale"
+      # Serve HTTPS on the node and reverse-proxy to the local app on 3012.
+      TS_SERVE_CONFIG: "/config/serve.json"
+      TS_EXTRA_ARGS: "--hostname=egcli"
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale-serve.json:/config/serve.json:ro
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+
+volumes:
+  elysium-data:
+  tailscale-state:

@@ -51,6 +51,12 @@ import {
     isOpenCodeSessionActive,
     getActiveOpenCodeSessions,
 } from './opencode-cli.js';
+import {
+    queryOllama as spawnOllama,
+    abortOllamaSession,
+    isOllamaSessionActive,
+    getActiveOllamaSessions,
+} from './ollama-engine.js';
 import sessionManager from './sessionManager.js';
 import {
     stripAnsiSequences,
@@ -69,6 +75,7 @@ import agentRoutes from './routes/agent.js';
 import projectModuleRoutes from './modules/projects/projects.routes.js';
 import userRoutes from './routes/user.js';
 import geminiRoutes from './routes/gemini.js';
+import ollamaRoutes from './routes/ollama.js';
 import pluginsRoutes from './routes/plugins.js';
 import providerRoutes from './modules/providers/provider.routes.js';
 import { startEnabledPluginServers, stopAllPlugins, getPluginPort } from './utils/plugin-process-manager.js';
@@ -101,17 +108,20 @@ const wss = createWebSocketServer(server, {
         queryCodex,
         spawnGemini,
         spawnOpenCode,
+        spawnOllama,
         abortClaudeSDKSession,
         abortCursorSession,
         abortCodexSession,
         abortGeminiSession,
         abortOpenCodeSession,
+        abortOllamaSession,
         resolveToolApproval,
         isClaudeSDKSessionActive,
         isCursorSessionActive,
         isCodexSessionActive,
         isGeminiSessionActive,
         isOpenCodeSessionActive,
+        isOllamaSessionActive,
         reconnectSessionWriter,
         getPendingApprovalsForSession,
         getActiveClaudeSDKSessions,
@@ -119,6 +129,7 @@ const wss = createWebSocketServer(server, {
         getActiveCodexSessions,
         getActiveGeminiSessions,
         getActiveOpenCodeSessions,
+        getActiveOllamaSessions,
     },
     shell: {
         getSessionById: (sessionId) => sessionManager.getSession(sessionId),
@@ -188,6 +199,7 @@ app.use('/api/user', authenticateToken, userRoutes);
 
 // Gemini API Routes (protected)
 app.use('/api/gemini', authenticateToken, geminiRoutes);
+app.use('/api/ollama', authenticateToken, ollamaRoutes);
 
 // Plugins API Routes (protected)
 app.use('/api/plugins', authenticateToken, pluginsRoutes);
@@ -235,7 +247,7 @@ app.post('/api/system/update', authenticateToken, async (req, res) => {
             ? 'npm run update:platform'
             : installMode === 'git'
                 ? 'git checkout main && git pull && npm install'
-                : 'npm install -g @cloudcli-ai/cloudcli@latest';
+                : 'npm install -g @elysiumtech/elysium-cli@latest';
 
         const updateCwd = IS_PLATFORM || installMode === 'git'
             ? projectRoot
@@ -1489,7 +1501,7 @@ async function startServer() {
 
             console.log('');
             console.log(c.dim('═'.repeat(63)));
-            console.log(`  ${c.bright('CloudCLI Server - Ready')}`);
+            console.log(`  ${c.bright('Elysium CLI Router - Ready')}`);
             console.log(c.dim('═'.repeat(63)));
             console.log('');
             console.log(`${c.info('[INFO]')} Server URL:  ${c.bright('http://' + DISPLAY_HOST + ':' + SERVER_PORT)}`);

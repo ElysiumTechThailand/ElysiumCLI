@@ -42,6 +42,7 @@ interface UseChatComposerStateArgs {
   codexModel: string;
   geminiModel: string;
   opencodeModel: string;
+  ollamaModel: string;
   isLoading: boolean;
   canAbortSession: boolean;
   tokenBudget: Record<string, unknown> | null;
@@ -180,6 +181,7 @@ export function useChatComposerState({
   codexModel,
   geminiModel,
   opencodeModel,
+  ollamaModel,
   isLoading,
   canAbortSession,
   tokenBudget,
@@ -346,7 +348,9 @@ export function useChatComposerState({
                 ? geminiModel
                 : provider === 'opencode'
                   ? opencodeModel
-                  : claudeModel,
+                  : provider === 'ollama'
+                    ? ollamaModel
+                    : claudeModel,
           tokenUsage: tokenBudget,
         };
 
@@ -399,6 +403,7 @@ export function useChatComposerState({
       cursorModel,
       geminiModel,
       opencodeModel,
+      ollamaModel,
       handleBuiltInCommand,
       handleCustomCommand,
       input,
@@ -731,6 +736,20 @@ export function useChatComposerState({
             sessionSummary,
           },
         });
+      } else if (provider === 'ollama') {
+        sendMessage({
+          type: 'ollama-command',
+          command: messageContent,
+          sessionId: effectiveSessionId,
+          options: {
+            cwd: resolvedProjectPath,
+            projectPath: resolvedProjectPath,
+            sessionId: effectiveSessionId,
+            resume: Boolean(effectiveSessionId),
+            model: ollamaModel,
+            sessionSummary,
+          },
+        });
       } else {
         sendMessage({
           type: 'claude-command',
@@ -774,6 +793,7 @@ export function useChatComposerState({
       executeCommand,
       geminiModel,
       opencodeModel,
+      ollamaModel,
       isLoading,
       onSessionActive,
       onSessionProcessing,

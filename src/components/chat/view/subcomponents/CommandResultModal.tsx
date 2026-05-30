@@ -80,6 +80,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   codex: 'Codex',
   gemini: 'Gemini',
   opencode: 'OpenCode',
+  ollama: 'Ollama',
 };
 
 const FALLBACK_COMMANDS: CommandEntry[] = [

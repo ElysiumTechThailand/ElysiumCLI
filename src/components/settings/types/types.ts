@@ -3,7 +3,9 @@ import type { LLMProvider } from '../../../types/app';
 import type { ProviderAuthStatus } from '../../provider-auth/types';
 
 export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'tasks' | 'notifications' | 'plugins' | 'about';
-export type AgentProvider = LLMProvider;
+// Ollama has no login/account flow, so it is excluded from the agent-settings
+// (auth/account/MCP) provider domain. It remains a first-class chat provider.
+export type AgentProvider = Exclude<LLMProvider, 'ollama'>;
 export type AgentCategory = 'account' | 'permissions' | 'mcp';
 export type ProjectSortOrder = 'name' | 'date';
 export type SaveStatus = 'success' | 'error' | null;

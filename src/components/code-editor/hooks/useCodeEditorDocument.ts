@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../utils/api';
 import type { CodeEditorFile } from '../types/types';
 import { isBinaryFile } from '../utils/binaryFile';
@@ -31,22 +31,39 @@ export const useCodeEditorDocument = ({ file, projectPath }: UseCodeEditorDocume
   const fileName = file.name;
   const fileDiffNewString = file.diffInfo?.new_string;
   const fileDiffOldString = file.diffInfo?.old_string;
+  // Typing-storm fix: parent re-renders pass a fresh `file.diffInfo` object
+  // ref; with it in the effect deps the effect re-fired and setContent() wiped
+  // in-flight edits. Gate re-loads on a stringified load key.
+  const lastLoadKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
+    const loadKey = JSON.stringify({
+      filePath,
+      fileName,
+      fileProjectId,
+      hasDiff: fileDiffNewString !== undefined && fileDiffOldString !== undefined,
+      diffNew: fileDiffNewString ?? null,
+      diffOld: fileDiffOldString ?? null,
+    });
+    if (lastLoadKeyRef.current === loadKey) {
+      return;
+    }
+    lastLoadKeyRef.current = loadKey;
+
     const loadFileContent = async () => {
       try {
         setLoading(true);
         setIsBinary(false);
 
         // Check if file is binary by extension
-        if (isBinaryFile(file.name)) {
+        if (isBinaryFile(fileName)) {
           setIsBinary(true);
           setLoading(false);
           return;
         }
 
         // Diff payload may already include full old/new snapshots, so avoid disk read.
-        if (file.diffInfo && fileDiffNewString !== undefined && fileDiffOldString !== undefined) {
+        if (fileDiffNewString !== undefined && fileDiffOldString !== undefined) {
           setContent(fileDiffNewString);
           setLoading(false);
           return;
@@ -73,7 +90,7 @@ export const useCodeEditorDocument = ({ file, projectPath }: UseCodeEditorDocume
     };
 
     loadFileContent();
-  }, [file.diffInfo, file.name, fileDiffNewString, fileDiffOldString, fileName, filePath, fileProjectId]);
+  }, [fileName, fileDiffNewString, fileDiffOldString, filePath, fileProjectId]);
 
   const handleSave = useCallback(async () => {
     setSaving(true);
