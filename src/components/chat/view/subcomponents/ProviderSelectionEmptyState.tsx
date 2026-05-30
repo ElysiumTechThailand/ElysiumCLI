@@ -29,6 +29,7 @@ const PROVIDER_META: { id: LLMProvider; name: string }[] = [
   { id: "gemini", name: "Google" },
   { id: "cursor", name: "Cursor" },
   { id: "opencode", name: "OpenCode" },
+  { id: "ollama", name: "Ollama (NUC)" },
 ];
 
 const MOD_KEY =
@@ -50,6 +51,8 @@ type ProviderSelectionEmptyStateProps = {
   setGeminiModel: (model: string) => void;
   opencodeModel: string;
   setOpenCodeModel: (model: string) => void;
+  ollamaModel: string;
+  setOllamaModel: (model: string) => void;
   providerModelCatalog: Partial<Record<LLMProvider, ProviderModelsDefinition>>;
   providerModelsLoading: boolean;
   tasksEnabled: boolean;
@@ -79,11 +82,13 @@ function getCurrentModel(
   co: string,
   g: string,
   o: string,
+  om: string,
 ) {
   if (p === "claude") return c;
   if (p === "codex") return co;
   if (p === "gemini") return g;
   if (p === "opencode") return o;
+  if (p === "ollama") return om;
   return cu;
 }
 
@@ -92,6 +97,7 @@ function getProviderDisplayName(p: LLMProvider) {
   if (p === "cursor") return "Cursor";
   if (p === "codex") return "Codex";
   if (p === "opencode") return "OpenCode";
+  if (p === "ollama") return "Ollama";
   return "Gemini";
 }
 
@@ -111,6 +117,8 @@ export default function ProviderSelectionEmptyState({
   setGeminiModel,
   opencodeModel,
   setOpenCodeModel,
+  ollamaModel,
+  setOllamaModel,
   providerModelCatalog,
   providerModelsLoading,
   tasksEnabled,
@@ -140,6 +148,7 @@ export default function ProviderSelectionEmptyState({
     codexModel,
     geminiModel,
     opencodeModel,
+    ollamaModel,
   );
 
   const currentModelLabel = useMemo(() => {
@@ -164,12 +173,15 @@ export default function ProviderSelectionEmptyState({
       } else if (providerId === "opencode") {
         setOpenCodeModel(modelValue);
         localStorage.setItem("opencode-model", modelValue);
+      } else if (providerId === "ollama") {
+        setOllamaModel(modelValue);
+        localStorage.setItem("ollama-model", modelValue);
       } else {
         setCursorModel(modelValue);
         localStorage.setItem("cursor-model", modelValue);
       }
     },
-    [setClaudeModel, setCursorModel, setCodexModel, setGeminiModel, setOpenCodeModel],
+    [setClaudeModel, setCursorModel, setCodexModel, setGeminiModel, setOpenCodeModel, setOllamaModel],
   );
 
   const handleModelSelect = useCallback(
@@ -293,6 +305,34 @@ export default function ProviderSelectionEmptyState({
                   ))}
                 </CommandList>
               </Command>
+              {/* Free-form custom model entry — type any model name + Enter.
+                  Useful for Ollama (pull a new model on the NUC) and any
+                  provider where the catalog doesn't list the exact id. */}
+              <div className="flex items-center gap-2 border-t border-border/40 px-3 py-2">
+                <input
+                  type="text"
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder={t("providerSelection.customModelPlaceholder", {
+                    provider: getProviderDisplayName(provider),
+                    defaultValue: "or type a custom {{provider}} model + Enter",
+                  })}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const value = (e.currentTarget.value || "").trim();
+                      if (value) {
+                        handleModelSelect(provider, value);
+                        e.currentTarget.value = "";
+                      }
+                    } else if (e.key === "Escape") {
+                      e.currentTarget.value = "";
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  className="w-full rounded-lg border border-border/40 bg-muted/30 px-3 py-1.5 text-xs font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
             </DialogContent>
           </Dialog>
 
@@ -314,6 +354,10 @@ export default function ProviderSelectionEmptyState({
                 opencode: t("providerSelection.readyPrompt.opencode", {
                   model: opencodeModel,
                   defaultValue: "Ready with OpenCode {{model}}",
+                }),
+                ollama: t("providerSelection.readyPrompt.ollama", {
+                  model: ollamaModel,
+                  defaultValue: "Ready to use Ollama with {{model}} on NUC",
                 }),
               }[provider]
             }

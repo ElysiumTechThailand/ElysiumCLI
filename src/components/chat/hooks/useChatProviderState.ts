@@ -15,6 +15,7 @@ const FALLBACK_DEFAULT_MODEL: Record<LLMProvider, string> = {
   codex: 'gpt-5.4',
   gemini: 'gemini-3.1-pro-preview',
   opencode: 'anthropic/claude-sonnet-4-5',
+  ollama: 'qwen2.5-coder:14b',
 };
 
 const getPermissionModesForProvider = (provider: LLMProvider): PermissionMode[] => {
@@ -24,7 +25,7 @@ const getPermissionModesForProvider = (provider: LLMProvider): PermissionMode[] 
   if (provider === 'claude') {
     return ['default', 'auto', 'acceptEdits', 'bypassPermissions', 'plan'];
   }
-  if (provider === 'opencode') {
+  if (provider === 'opencode' || provider === 'ollama') {
     return ['default'];
   }
   return ['default', 'acceptEdits', 'bypassPermissions', 'plan'];
@@ -75,6 +76,9 @@ export function useChatProviderState({ selectedSession, selectedProject }: UseCh
   const [opencodeModel, setOpenCodeModel] = useState<string>(() => {
     return localStorage.getItem('opencode-model') || FALLBACK_DEFAULT_MODEL.opencode;
   });
+  const [ollamaModel, setOllamaModel] = useState<string>(() => {
+    return localStorage.getItem('ollama-model') || FALLBACK_DEFAULT_MODEL.ollama;
+  });
 
   const [providerModelCatalog, setProviderModelCatalog] = useState<
     Partial<Record<LLMProvider, ProviderModelsDefinition>>
@@ -113,12 +117,18 @@ export function useChatProviderState({ selectedSession, selectedProject }: UseCh
       return;
     }
 
+    if (targetProvider === 'ollama') {
+      setOllamaModel(model);
+      localStorage.setItem('ollama-model', model);
+      return;
+    }
+
     setOpenCodeModel(model);
     localStorage.setItem('opencode-model', model);
   }, []);
 
   const loadProviderModels = useCallback(async (options: { bypassCache?: boolean } = {}) => {
-    const providers: LLMProvider[] = ['claude', 'cursor', 'codex', 'gemini', 'opencode'];
+    const providers: LLMProvider[] = ['claude', 'cursor', 'codex', 'gemini', 'opencode', 'ollama'];
     const requestId = providerModelsRequestIdRef.current + 1;
     providerModelsRequestIdRef.current = requestId;
     const isHardRefresh = options.bypassCache === true;
@@ -262,6 +272,19 @@ export function useChatProviderState({ selectedSession, selectedProject }: UseCh
   }, [providerModelCatalog.opencode, opencodeModel]);
 
   useEffect(() => {
+    const ollama = providerModelCatalog.ollama;
+    if (ollama) {
+      const next = pickStoredOrCurrent('ollama-model', ollamaModel, ollama);
+      if (next !== ollamaModel) {
+        setOllamaModel(next);
+      }
+      if (localStorage.getItem('ollama-model') !== next) {
+        localStorage.setItem('ollama-model', next);
+      }
+    }
+  }, [providerModelCatalog.ollama, ollamaModel]);
+
+  useEffect(() => {
     if (!selectedSession?.id) {
       return;
     }
@@ -377,6 +400,8 @@ export function useChatProviderState({ selectedSession, selectedProject }: UseCh
     setGeminiModel,
     opencodeModel,
     setOpenCodeModel,
+    ollamaModel,
+    setOllamaModel,
     permissionMode,
     setPermissionMode,
     pendingPermissionRequests,

@@ -10,6 +10,9 @@ import { useChatProviderState } from '../hooks/useChatProviderState';
 import { useChatSessionState } from '../hooks/useChatSessionState';
 import { useChatRealtimeHandlers } from '../hooks/useChatRealtimeHandlers';
 import { useChatComposerState } from '../hooks/useChatComposerState';
+import { useTextToSpeech } from '../hooks/useTextToSpeech';
+import { useSpeechToText } from '../hooks/useSpeechToText';
+import { useVoiceConversation } from '../hooks/useVoiceConversation';
 import { useSessionStore } from '../../../stores/useSessionStore';
 
 import ChatMessagesPane from './subcomponents/ChatMessagesPane';
@@ -74,6 +77,8 @@ function ChatInterface({
     setGeminiModel,
     opencodeModel,
     setOpenCodeModel,
+    ollamaModel,
+    setOllamaModel,
     permissionMode,
     pendingPermissionRequests,
     setPendingPermissionRequests,
@@ -192,6 +197,7 @@ function ChatInterface({
     codexModel,
     geminiModel,
     opencodeModel,
+    ollamaModel,
     isLoading,
     canAbortSession,
     tokenBudget,
@@ -211,6 +217,62 @@ function ChatInterface({
     setIsUserScrolledUp,
     setPendingPermissionRequests,
   });
+
+  // ── Voice I/O (browser-native Web Speech API) ─────────────────────────────
+  // TTS auto-speaks new assistant replies (watches chatMessages). STT feeds
+  // spoken text into the composer via setInput. Both self-hide when unsupported.
+  const {
+    enabled: ttsEnabled,
+    setEnabled: setTtsEnabled,
+    speaking: ttsSpeaking,
+    supported: ttsSupported,
+    stop: ttsStop,
+  } = useTextToSpeech(chatMessages);
+
+  // Conversation mode: debounce ~700ms of silence after a final transcript, then
+  // auto-submit so multi-sentence utterances aren't split into multiple turns.
+  const conversationActiveRef = useRef(false);
+  const submitRef = useRef<() => void>(() => {});
+  const silenceTimerRef = useRef<number | null>(null);
+
+  const {
+    supported: sttSupported,
+    listening: sttListening,
+    toggle: toggleStt,
+    start: startStt,
+    stop: stopStt,
+  } = useSpeechToText({
+    onFinalTranscript: (txt) => {
+      if (!txt) return;
+      setInput((p) => (p ? p + ' ' : '') + txt);
+      if (!conversationActiveRef.current) return;
+      // Debounce auto-submit until the user has been silent for ~700ms.
+      if (silenceTimerRef.current) {
+        window.clearTimeout(silenceTimerRef.current);
+      }
+      silenceTimerRef.current = window.setTimeout(() => {
+        silenceTimerRef.current = null;
+        submitRef.current();
+      }, 700);
+    },
+  });
+
+  const voiceConversation = useVoiceConversation({
+    tts: { enabled: ttsEnabled, setEnabled: setTtsEnabled, speaking: ttsSpeaking, supported: ttsSupported, stop: ttsStop, speak: () => {} },
+    stt: { supported: sttSupported, listening: sttListening, start: startStt, stop: stopStt },
+    isStreaming: isLoading,
+  });
+  conversationActiveRef.current = voiceConversation.active;
+
+  // handleSubmit takes a form/mouse event; invoke it with a synthetic-free call.
+  submitRef.current = () => {
+    handleSubmit({ preventDefault: () => {} } as unknown as React.FormEvent<HTMLFormElement>);
+  };
+
+  // Clear any pending silence timer on unmount.
+  useEffect(() => () => {
+    if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
+  }, []);
 
   // On WebSocket reconnect, re-fetch the current session's messages from the server
   // so missed streaming events are shown. Also reset isLoading.
@@ -331,6 +393,8 @@ function ChatInterface({
           setGeminiModel={setGeminiModel}
           opencodeModel={opencodeModel}
           setOpenCodeModel={setOpenCodeModel}
+          ollamaModel={ollamaModel}
+          setOllamaModel={setOllamaModel}
           providerModelCatalog={providerModelCatalog}
           providerModelsLoading={providerModelsLoading}
           tasksEnabled={tasksEnabled}
@@ -427,6 +491,17 @@ function ChatInterface({
           })}
           isTextareaExpanded={isTextareaExpanded}
           sendByCtrlEnter={sendByCtrlEnter}
+          ttsEnabled={ttsEnabled}
+          ttsSpeaking={ttsSpeaking}
+          ttsSupported={ttsSupported}
+          onToggleTts={() => setTtsEnabled(!ttsEnabled)}
+          onStopTts={ttsStop}
+          sttSupported={sttSupported}
+          sttListening={sttListening}
+          onToggleStt={toggleStt}
+          conversationSupported={voiceConversation.supported}
+          conversationActive={voiceConversation.active}
+          onToggleConversation={voiceConversation.toggle}
         />
       </div>
 

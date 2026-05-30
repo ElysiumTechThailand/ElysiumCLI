@@ -40,7 +40,7 @@ export default function AboutTab() {
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-base font-semibold text-foreground">CloudCLI</span>
+            <span className="text-base font-semibold text-foreground">Elysium CLI Router</span>
             <a
               href={releasesUrl}
               target="_blank"

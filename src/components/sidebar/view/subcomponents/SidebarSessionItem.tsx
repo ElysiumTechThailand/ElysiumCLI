@@ -80,6 +80,7 @@ export default function SidebarSessionItem({
   const isEditing = editingSession === session.id;
   const compactSessionAge = formatCompactSessionAge(sessionView.sessionTime, currentTime);
   const editingContainerRef = useRef<HTMLDivElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
 
   // The rename panel sits inside a group-hover opacity wrapper, so leaving the row
   // would visually hide it. While editing, dismiss only when the user clicks outside
@@ -99,6 +100,15 @@ export default function SidebarSessionItem({
     document.addEventListener('mousedown', handlePointerDown);
     return () => document.removeEventListener('mousedown', handlePointerDown);
   }, [isEditing, onCancelEditingSession]);
+
+  // Focus the rename field without letting iOS Safari pan the sidebar when the
+  // soft keyboard opens. preventScroll:true is the iPad keyboard-shift fix
+  // (replaces autoFocus, which triggers the default scroll-to-element jump).
+  useEffect(() => {
+    if (isEditing) {
+      renameInputRef.current?.focus({ preventScroll: true });
+    }
+  }, [isEditing]);
 
   // Sessions are owned by a project identified by `projectId` (DB primary key)
   // after the projectName → projectId migration.
@@ -223,7 +233,10 @@ export default function SidebarSessionItem({
             {isEditing ? (
               <>
                 <input
+                  ref={renameInputRef}
                   type="text"
+                  inputMode="text"
+                  enterKeyHint="done"
                   value={editingSessionName}
                   onChange={(event) => onEditingSessionNameChange(event.target.value)}
                   onKeyDown={(event) => {
@@ -236,27 +249,28 @@ export default function SidebarSessionItem({
                   }}
                   onClick={(event) => event.stopPropagation()}
                   className="w-32 rounded border border-border bg-background px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
-                  autoFocus
                 />
                 <button
-                  className="flex h-6 w-6 items-center justify-center rounded bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-900/40"
+                  className="flex h-8 w-8 items-center justify-center rounded bg-green-50 hover:bg-green-100 active:scale-95 touch-manipulation dark:bg-green-900/20 dark:hover:bg-green-900/40"
+                  onPointerDown={(event) => event.preventDefault()}
                   onClick={(event) => {
                     event.stopPropagation();
                     saveEditedSession();
                   }}
                   title={t('tooltips.save')}
                 >
-                  <Check className="h-3 w-3 text-green-600 dark:text-green-400" />
+                  <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
                 </button>
                 <button
-                  className="flex h-6 w-6 items-center justify-center rounded bg-gray-50 hover:bg-gray-100 dark:bg-gray-900/20 dark:hover:bg-gray-900/40"
+                  className="flex h-8 w-8 items-center justify-center rounded bg-gray-50 hover:bg-gray-100 active:scale-95 touch-manipulation dark:bg-gray-900/20 dark:hover:bg-gray-900/40"
+                  onPointerDown={(event) => event.preventDefault()}
                   onClick={(event) => {
                     event.stopPropagation();
                     onCancelEditingSession();
                   }}
                   title={t('tooltips.cancel')}
                 >
-                  <X className="h-3 w-3 text-gray-600 dark:text-gray-400" />
+                  <X className="h-4 w-4 text-gray-600 dark:text-gray-400" />
                 </button>
               </>
             ) : (

@@ -1,6 +1,8 @@
 import type { LLMProvider } from '../../types/app';
 
-export type McpProvider = LLMProvider;
+// Ollama is a plain HTTP model server with no MCP configuration surface, so it
+// is intentionally excluded from the MCP provider domain.
+export type McpProvider = Exclude<LLMProvider, 'ollama'>;
 export type McpScope = 'user' | 'local' | 'project';
 export type McpTransport = 'stdio' | 'http' | 'sse';
 export type McpImportMode = 'form' | 'json';

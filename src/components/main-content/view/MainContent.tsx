@@ -2,8 +2,9 @@ import React, { useEffect } from 'react';
 
 import ChatInterface from '../../chat/view/ChatInterface';
 import FileTree from '../../file-tree/view/FileTree';
-import StandaloneShell from '../../standalone-shell/view/StandaloneShell';
+import SplitShell from '../../standalone-shell/view/SplitShell';
 import GitPanel from '../../git-panel/view/GitPanel';
+import CouncilView from '../../council/view/CouncilView';
 import PluginTabContent from '../../plugins/view/PluginTabContent';
 import type { MainContentProps } from '../types/types';
 import { useTaskMaster } from '../../../contexts/TaskMasterContext';
@@ -158,7 +159,7 @@ function MainContent({
 
           {activeTab === 'shell' && (
             <div className="h-full w-full overflow-hidden">
-              <StandaloneShell
+              <SplitShell
                 project={selectedProject}
                 session={selectedSession}
                 showHeader={false}
@@ -170,6 +171,12 @@ function MainContent({
           {activeTab === 'git' && (
             <div className="h-full overflow-hidden">
               <GitPanel selectedProject={selectedProject} isMobile={isMobile} onFileOpen={handleFileOpen} />
+            </div>
+          )}
+
+          {activeTab === 'council' && (
+            <div className="h-full w-full overflow-hidden">
+              <CouncilView selectedProject={selectedProject} isActive={activeTab === 'council'} />
             </div>
           )}
 

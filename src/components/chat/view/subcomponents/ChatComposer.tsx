@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   ChangeEvent,
@@ -15,6 +16,9 @@ import { ImageIcon, MessageSquareIcon, XIcon, ArrowDownIcon } from 'lucide-react
 import type { PendingPermissionRequest, PermissionMode, Provider } from '../../types/types';
 import CommandMenu from './CommandMenu';
 import ClaudeStatus from './ClaudeStatus';
+import MicToggle from './MicToggle';
+import TtsToggle from './TtsToggle';
+import ConversationToggle from './ConversationToggle';
 import ImageAttachment from './ImageAttachment';
 import PermissionRequestsBanner from './PermissionRequestsBanner';
 import ThinkingModeSelector from './ThinkingModeSelector';
@@ -101,9 +105,20 @@ interface ChatComposerProps {
   placeholder: string;
   isTextareaExpanded: boolean;
   sendByCtrlEnter?: boolean;
+  ttsEnabled?: boolean;
+  ttsSpeaking?: boolean;
+  ttsSupported?: boolean;
+  onToggleTts?: () => void;
+  onStopTts?: () => void;
+  sttSupported?: boolean;
+  sttListening?: boolean;
+  onToggleStt?: () => void;
+  conversationSupported?: boolean;
+  conversationActive?: boolean;
+  onToggleConversation?: () => void;
 }
 
-export default function ChatComposer({
+function ChatComposerImpl({
   pendingPermissionRequests,
   handlePermissionDecision,
   handleGrantToolPermission,
@@ -156,6 +171,17 @@ export default function ChatComposer({
   placeholder,
   isTextareaExpanded,
   sendByCtrlEnter,
+  ttsEnabled = false,
+  ttsSpeaking = false,
+  ttsSupported = false,
+  onToggleTts,
+  onStopTts,
+  sttSupported = false,
+  sttListening = false,
+  onToggleStt,
+  conversationSupported = false,
+  conversationActive = false,
+  onToggleConversation,
 }: ChatComposerProps) {
   const { t } = useTranslation('chat');
   const textareaRect = textareaRef.current?.getBoundingClientRect();
@@ -301,7 +327,16 @@ export default function ChatComposer({
               onKeyDown={onTextareaKeyDown}
               onPaste={onTextareaPaste}
               onScroll={(event) => onTextareaScrollSync(event.target as HTMLTextAreaElement)}
-              onFocus={() => onInputFocusChange?.(true)}
+              onFocus={(event) => {
+                onInputFocusChange?.(true);
+                // iOS: after the soft keyboard animates in, bring the composer
+                // above it. Capture the DOM node before the async callback —
+                // the synthetic event may be nullified by then.
+                const el = event.currentTarget;
+                requestAnimationFrame(() => {
+                  setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
+                });
+              }}
               onBlur={() => onInputFocusChange?.(false)}
               onInput={onTextareaInput}
               placeholder={placeholder}
@@ -388,6 +423,22 @@ export default function ChatComposer({
               </PromptInputButton>
             )}
 
+            {/* EG-fork: voice cluster (mic STT + auto-speak TTS + hands-free conversation).
+                Each component self-hides when its capability is unsupported. */}
+            <MicToggle supported={sttSupported} listening={sttListening} onToggle={onToggleStt} />
+            <TtsToggle
+              enabled={ttsEnabled}
+              speaking={ttsSpeaking}
+              supported={ttsSupported}
+              onToggle={() => onToggleTts?.()}
+              onStop={() => onStopTts?.()}
+            />
+            <ConversationToggle
+              supported={conversationSupported}
+              active={conversationActive}
+              onToggle={onToggleConversation}
+            />
+
           </PromptInputTools>
 
           <div className="flex items-center gap-2">
@@ -417,3 +468,9 @@ export default function ChatComposer({
     </div>
   );
 }
+
+// Memoize so WebSocket stream deltas that re-render ChatInterface don't force
+// a full reconciliation of the textarea + mention-highlight overlay on every
+// tick (renderInputWithMentions + getBoundingClientRect). Typing-storm guard.
+const ChatComposer = memo(ChatComposerImpl);
+export default ChatComposer;

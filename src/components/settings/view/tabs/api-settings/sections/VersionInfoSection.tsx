@@ -51,7 +51,7 @@ export default function VersionInfoSection({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-foreground">CloudCLI</span>
+              <span className="text-sm font-semibold text-foreground">Elysium CLI Router</span>
               <a
                 href={releasesUrl}
                 target="_blank"

@@ -1,9 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Background fills entire canvas -->
-  <rect x="0" y="0" width="64" height="64" fill="hsl(240 5.9% 10%)"/>
-  
-  <!-- MessageSquare icon - exact same as sidebar -->
-  <g transform="translate(32, 32) scale(1.333) translate(-12, -12)" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+<svg viewBox="0 0 512 512" width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Elysium CLI Router app icon. Mark designed by Ollama (qwen2.5-coder) and balanced for PWA use. -->
+  <defs>
+    <linearGradient id="elysiumBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#elysiumBg)"/>
+  <!-- "E" monogram: left spine + three rounded bars evoking terminal output lines -->
+  <g fill="#ffffff">
+    <rect x="181" y="168" width="36" height="176" rx="18"/>
+    <rect x="181" y="168" width="150" height="36" rx="18"/>
+    <rect x="181" y="238" width="120" height="36" rx="18"/>
+    <rect x="181" y="308" width="150" height="36" rx="18"/>
   </g>
 </svg>
